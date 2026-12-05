@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import type { User, Role } from '../types'
-import { getUsers, updateUserRole, deleteUser } from '../api/usersApi'
+import { getUsers, updateUserRole, deleteUser, updateUserPassword } from '../api/usersApi'
+import { getApiErrorMessage } from '../utils/apiError'
+
+const MIN_PASSWORD_LENGTH = 6
+
+const generatePassword = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+  const bytes = crypto.getRandomValues(new Uint32Array(10))
+  return Array.from(bytes, b => chars[b % chars.length]).join('')
+}
 
 const ROLES: Role[] = ['USER', 'RESTAURANT', 'COURIER', 'ADMIN']
 
@@ -15,6 +24,10 @@ export const UsersPage = () => {
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [passwordUser, setPasswordUser] = useState<User | null>(null)
+  const [newPassword, setNewPassword] = useState('')
+  const [passwordError, setPasswordError] = useState('')
+  const [savingPassword, setSavingPassword] = useState(false)
 
   const fetchUsers = async () => {
     try {
@@ -48,6 +61,40 @@ export const UsersPage = () => {
       setUsers(prev => prev.filter(u => u.id !== id))
     } catch {
       alert('Ошибка при удалении')
+    }
+  }
+
+  const openPasswordModal = (user: User) => {
+    setPasswordUser(user)
+    setNewPassword(generatePassword())
+    setPasswordError('')
+  }
+
+  const closePasswordModal = () => {
+    if (savingPassword) return
+    setPasswordUser(null)
+    setNewPassword('')
+    setPasswordError('')
+  }
+
+  const handlePasswordSave = async () => {
+    if (!passwordUser) return
+    const password = newPassword.trim()
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setPasswordError(`Минимум ${MIN_PASSWORD_LENGTH} символов`)
+      return
+    }
+    try {
+      setSavingPassword(true)
+      setPasswordError('')
+      await updateUserPassword(passwordUser.id, password)
+      alert(`Пароль для ${passwordUser.email} изменён.\nНовый пароль: ${password}`)
+      setPasswordUser(null)
+      setNewPassword('')
+    } catch (e) {
+      setPasswordError(getApiErrorMessage(e, 'Не удалось сменить пароль'))
+    } finally {
+      setSavingPassword(false)
     }
   }
 
@@ -107,7 +154,22 @@ export const UsersPage = () => {
   ))}
 </select>
                 </td>
-                <td style={td}>
+                <td style={{ ...td, whiteSpace: 'nowrap' }}>
+                  <button
+                    onClick={() => openPasswordModal(user)}
+                    style={{
+                      padding: '6px 12px',
+                      marginRight: 8,
+                      background: '#eff6ff',
+                      color: '#2563eb',
+                      border: '1px solid #bfdbfe',
+                      borderRadius: 6,
+                      cursor: 'pointer',
+                      fontWeight: 500,
+                    }}
+                  >
+                    Пароль
+                  </button>
                   <button
                     onClick={() => handleDelete(user.id, user.name)}
                     style={{
@@ -128,6 +190,115 @@ export const UsersPage = () => {
           </tbody>
         </table>
       </div>
+
+      {passwordUser && (
+        <div
+          onClick={closePasswordModal}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15,23,42,0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+            zIndex: 1000,
+          }}
+        >
+          <form
+            onClick={e => e.stopPropagation()}
+            onSubmit={e => {
+              e.preventDefault()
+              handlePasswordSave()
+            }}
+            style={{
+              background: '#fff',
+              borderRadius: 12,
+              padding: 24,
+              width: '100%',
+              maxWidth: 420,
+              boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
+            }}
+          >
+            <h3 style={{ margin: '0 0 4px', fontSize: 18 }}>Смена пароля</h3>
+            <div style={{ fontSize: 14, color: '#64748b', marginBottom: 16 }}>
+              {passwordUser.name} · {passwordUser.email}
+            </div>
+
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#475569', marginBottom: 6 }}>
+              Новый пароль
+            </label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="text"
+                value={newPassword}
+                onChange={e => setNewPassword(e.target.value)}
+                autoFocus
+                autoComplete="off"
+                style={{
+                  flex: 1,
+                  padding: '8px 10px',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 6,
+                  fontSize: 14,
+                  fontFamily: 'monospace',
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setNewPassword(generatePassword())}
+                disabled={savingPassword}
+                style={{
+                  padding: '8px 12px',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                  fontSize: 13,
+                }}
+              >
+                Сгенерировать
+              </button>
+            </div>
+            {passwordError && (
+              <div style={{ color: '#ef4444', fontSize: 13, marginTop: 8 }}>{passwordError}</div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
+              <button
+                type="button"
+                onClick={closePasswordModal}
+                disabled={savingPassword}
+                style={{
+                  padding: '8px 14px',
+                  background: '#fff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                }}
+              >
+                Отмена
+              </button>
+              <button
+                type="submit"
+                disabled={savingPassword}
+                style={{
+                  padding: '8px 14px',
+                  background: '#2563eb',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 6,
+                  cursor: savingPassword ? 'default' : 'pointer',
+                  fontWeight: 600,
+                  opacity: savingPassword ? 0.7 : 1,
+                }}
+              >
+                {savingPassword ? 'Сохранение...' : 'Сохранить'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   )
 }

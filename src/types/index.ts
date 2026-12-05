@@ -48,7 +48,7 @@ export type OrderStatus =
   | 'DELIVERED'
   | 'CANCELLED'
 
-export type OrderType = 'FOOD' | 'TAXI'
+export type OrderType = 'FOOD' | 'TAXI' | 'PICKUP'
 
 export interface Order {
   id: string

@@ -32,6 +32,10 @@ export const updateUserRole = async (id: string, role: Role): Promise<User> => {
   return { ...data, role }
 }
 
+export const updateUserPassword = async (id: string, password: string): Promise<void> => {
+  await api.patch(`/users/${id}`, { password })
+}
+
 export const deleteUser = async (id: string): Promise<void> => {
   await api.delete(`/users/${id}`)
 }

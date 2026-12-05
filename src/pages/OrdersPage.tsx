@@ -218,6 +218,20 @@ export const OrdersPage = () => {
                       🚕 Такси
                     </span>
                   )}
+                  {order.type === 'PICKUP' && (
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        background: '#E0F2FE',
+                        color: '#075985',
+                        padding: '2px 8px',
+                        borderRadius: 6,
+                      }}
+                    >
+                      🏃 Самовывоз
+                    </span>
+                  )}
                   <span style={{ fontSize: 13, color: '#94a3b8' }}>
                     {new Date(order.createdAt).toLocaleString('ru-RU')}
                   </span>
