@@ -5,6 +5,9 @@ interface Settings {
   deliveryFee: number
   serviceFee: number
   taxiFee: number
+  taxiOpenTime?: string | null
+  taxiCloseTime?: string | null
+  taxiIsOpen?: boolean
 }
 
 export const SettingsPage = () => {
@@ -27,11 +30,14 @@ export const SettingsPage = () => {
       setIsSaving(true)
       setError(null)
       setSuccess(false)
-      await api.patch('/settings', {
+      const { data } = await api.patch('/settings', {
         deliveryFee: settings.deliveryFee,
         serviceFee: settings.serviceFee,
         taxiFee: settings.taxiFee,
+        taxiOpenTime: settings.taxiOpenTime?.trim() || null,
+        taxiCloseTime: settings.taxiCloseTime?.trim() || null,
       })
+      setSettings(data)
       setSuccess(true)
       setTimeout(() => setSuccess(false), 3000)
     } catch (e: any) {
@@ -96,6 +102,57 @@ export const SettingsPage = () => {
 
         <div style={{ marginTop: 8, padding: 12, background: '#f8fafc', borderRadius: 8, fontSize: 13, color: '#64748b' }}>
           Клиент платит за такси ровно {settings.taxiFee} ₽. Доставка еды и сервисный сбор к такси не применяются.
+        </div>
+
+        <h3 style={{ fontSize: 14, fontWeight: 600, margin: '20px 0 12px', color: '#374151' }}>
+          Время работы (МСК)
+        </h3>
+
+        {settings.taxiOpenTime && settings.taxiCloseTime && (
+          <div style={{
+            marginBottom: 16,
+            padding: '10px 12px',
+            borderRadius: 8,
+            fontSize: 13,
+            fontWeight: 600,
+            background: settings.taxiIsOpen ? '#ecfdf5' : '#fef2f2',
+            color: settings.taxiIsOpen ? '#047857' : '#b91c1c',
+          }}>
+            {settings.taxiIsOpen
+              ? 'Сейчас такси принимает заказы'
+              : `Сейчас закрыто · откроется в ${settings.taxiOpenTime}`}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginBottom: 8 }}>
+          <label style={{ ...labelStyle, marginBottom: 0, minWidth: 140 }}>
+            С
+            <input
+              type="time"
+              value={settings.taxiOpenTime ?? ''}
+              onChange={e => setSettings(prev => ({
+                ...prev,
+                taxiOpenTime: e.target.value || null,
+              }))}
+              style={inputStyle}
+            />
+          </label>
+          <label style={{ ...labelStyle, marginBottom: 0, minWidth: 140 }}>
+            До
+            <input
+              type="time"
+              value={settings.taxiCloseTime ?? ''}
+              onChange={e => setSettings(prev => ({
+                ...prev,
+                taxiCloseTime: e.target.value || null,
+              }))}
+              style={inputStyle}
+            />
+          </label>
+        </div>
+
+        <div style={{ marginTop: 8, padding: 12, background: '#f8fafc', borderRadius: 8, fontSize: 13, color: '#64748b' }}>
+          Оставьте оба поля пустыми, если такси доступно круглосуточно. Время считается по Москве, как у ресторанов.
         </div>
 
         {error && <p style={{ color: '#ef4444', marginTop: 12, fontSize: 14 }}>{error}</p>}

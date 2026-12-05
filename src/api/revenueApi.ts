@@ -1,7 +1,8 @@
 import api from './axios'
 
-export type CourierDebt = {
-  courierId: string
+export type ServiceFeeDebt = {
+  kind: 'courier' | 'restaurant'
+  id: string
   name: string
   email: string
   owed: number
@@ -12,9 +13,13 @@ export type RevenueSettlement = {
   id: string
   amount: number
   createdAt: string
-  courierId: string
-  courierName: string
+  kind: 'courier' | 'restaurant'
+  displayName: string
+  courierId: string | null
+  courierName: string | null
   courierEmail: string
+  restaurantId: string | null
+  restaurantName: string | null
   orderCount: number
 }
 
@@ -23,14 +28,25 @@ export type RevenueResponse = {
   settlements: RevenueSettlement[]
 }
 
-export async function getDebts(): Promise<CourierDebt[]> {
+/** @deprecated используйте ServiceFeeDebt */
+export type CourierDebt = ServiceFeeDebt
+
+export async function getDebts(): Promise<ServiceFeeDebt[]> {
   const { data } = await api.get('/revenue/debts')
   return data
 }
 
-export async function settleCourier(courierId: string) {
-  const { data } = await api.post(`/revenue/settle/${courierId}`)
+export async function settleDebt(kind: 'courier' | 'restaurant', id: string) {
+  const path =
+    kind === 'restaurant'
+      ? `/revenue/settle-restaurant/${id}`
+      : `/revenue/settle/${id}`
+  const { data } = await api.post(path)
   return data
+}
+
+export async function settleCourier(courierId: string) {
+  return settleDebt('courier', courierId)
 }
 
 export async function getRevenue(from?: string, to?: string): Promise<RevenueResponse> {

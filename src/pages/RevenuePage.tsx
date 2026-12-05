@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   getDebts,
   getRevenue,
-  settleCourier,
-  type CourierDebt,
+  settleDebt,
+  type ServiceFeeDebt,
   type RevenueSettlement,
 } from '../api/revenueApi'
 
@@ -37,7 +37,7 @@ export const RevenuePage = () => {
   const [to, setTo] = useState(todayIso())
   const [totalRevenue, setTotalRevenue] = useState(0)
   const [settlements, setSettlements] = useState<RevenueSettlement[]>([])
-  const [debts, setDebts] = useState<CourierDebt[]>([])
+  const [debts, setDebts] = useState<ServiceFeeDebt[]>([])
   const [loading, setLoading] = useState(true)
   const [settlingId, setSettlingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -67,11 +67,12 @@ export const RevenuePage = () => {
     load()
   }, [load])
 
-  const handleSettle = async (courierId: string) => {
+  const handleSettle = async (debt: ServiceFeeDebt) => {
+    const key = `${debt.kind}:${debt.id}`
     try {
-      setSettlingId(courierId)
+      setSettlingId(key)
       setError(null)
-      await settleCourier(courierId)
+      await settleDebt(debt.kind, debt.id)
       await load()
     } catch (e: any) {
       setError(e?.response?.data?.message || 'Не удалось подтвердить сдачу')
@@ -152,42 +153,51 @@ export const RevenuePage = () => {
             <table style={{ width: '100%', borderCollapse: 'collapse', background: '#fff', borderRadius: 12 }}>
               <thead>
                 <tr style={{ textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
-                  <th style={{ padding: 12 }}>Курьер</th>
+                  <th style={{ padding: 12 }}>Кто сдаёт</th>
+                  <th style={{ padding: 12 }}>Тип</th>
                   <th style={{ padding: 12 }}>Заказов</th>
                   <th style={{ padding: 12 }}>Долг</th>
                   <th style={{ padding: 12 }} />
                 </tr>
               </thead>
               <tbody>
-                {debts.map((d) => (
-                  <tr key={d.courierId} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                {debts.map((d) => {
+                  const rowKey = `${d.kind}:${d.id}`
+                  return (
+                  <tr key={rowKey} style={{ borderBottom: '1px solid #f1f5f9' }}>
                     <td style={{ padding: 12 }}>
                       <div style={{ fontWeight: 600 }}>{d.name}</div>
-                      <div style={{ fontSize: 13, color: '#64748b' }}>{d.email}</div>
+                      {d.email ? (
+                        <div style={{ fontSize: 13, color: '#64748b' }}>{d.email}</div>
+                      ) : null}
+                    </td>
+                    <td style={{ padding: 12 }}>
+                      {d.kind === 'restaurant' ? 'Ресторан' : 'Курьер'}
                     </td>
                     <td style={{ padding: 12 }}>{d.orderCount}</td>
                     <td style={{ padding: 12, fontWeight: 700 }}>{d.owed} ₽</td>
                     <td style={{ padding: 12, textAlign: 'right' }}>
                       <button
                         type="button"
-                        disabled={settlingId === d.courierId}
-                        onClick={() => handleSettle(d.courierId)}
+                        disabled={settlingId === rowKey}
+                        onClick={() => handleSettle(d)}
                         style={{
                           background: '#22c55e',
                           color: '#fff',
                           border: 'none',
                           borderRadius: 8,
                           padding: '8px 16px',
-                          cursor: settlingId === d.courierId ? 'wait' : 'pointer',
-                          opacity: settlingId === d.courierId ? 0.7 : 1,
+                          cursor: settlingId === rowKey ? 'wait' : 'pointer',
+                          opacity: settlingId === rowKey ? 0.7 : 1,
                           fontWeight: 600,
                         }}
                       >
-                        {settlingId === d.courierId ? '...' : 'Сдал'}
+                        {settlingId === rowKey ? '...' : 'Сдал'}
                       </button>
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -204,7 +214,8 @@ export const RevenuePage = () => {
               <thead>
                 <tr style={{ textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
                   <th style={{ padding: 12 }}>Дата</th>
-                  <th style={{ padding: 12 }}>Курьер</th>
+                  <th style={{ padding: 12 }}>Кто сдал</th>
+                  <th style={{ padding: 12 }}>Тип</th>
                   <th style={{ padding: 12 }}>Заказов</th>
                   <th style={{ padding: 12 }}>Сумма</th>
                 </tr>
@@ -214,8 +225,13 @@ export const RevenuePage = () => {
                   <tr key={s.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                     <td style={{ padding: 12 }}>{formatDateTime(s.createdAt)}</td>
                     <td style={{ padding: 12 }}>
-                      <div style={{ fontWeight: 600 }}>{s.courierName}</div>
-                      <div style={{ fontSize: 13, color: '#64748b' }}>{s.courierEmail}</div>
+                      <div style={{ fontWeight: 600 }}>{s.displayName}</div>
+                      {s.kind === 'courier' && s.courierEmail ? (
+                        <div style={{ fontSize: 13, color: '#64748b' }}>{s.courierEmail}</div>
+                      ) : null}
+                    </td>
+                    <td style={{ padding: 12 }}>
+                      {s.kind === 'restaurant' ? 'Ресторан' : 'Курьер'}
                     </td>
                     <td style={{ padding: 12 }}>{s.orderCount}</td>
                     <td style={{ padding: 12, fontWeight: 700, color: '#16a34a' }}>{s.amount} ₽</td>

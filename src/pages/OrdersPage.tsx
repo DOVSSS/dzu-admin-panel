@@ -44,6 +44,26 @@ const FILTER_STATUSES: { value: '' | OrderStatus; label: string }[] = [
 const canCancel = (status: OrderStatus) =>
   ['PENDING', 'ACCEPTED', 'READY', 'DELIVERING'].includes(status)
 
+const isSelfServiceOrder = (type?: string) => type === 'PICKUP' || type === 'DINE_IN'
+
+function nextAdminStatus(order: Order): OrderStatus | undefined {
+  if (order.type === 'TAXI') return undefined
+  if (isSelfServiceOrder(order.type)) {
+    if (order.status === 'PENDING') return 'ACCEPTED'
+    if (order.status === 'ACCEPTED') return 'READY'
+    if (order.status === 'READY') return 'DELIVERED'
+    return undefined
+  }
+  return NEXT_STATUS[order.status]
+}
+
+function nextAdminLabel(order: Order): string {
+  if (isSelfServiceOrder(order.type) && order.status === 'READY') {
+    return order.type === 'DINE_IN' ? 'Подан в зал' : 'Выдан клиенту'
+  }
+  return NEXT_LABEL[order.status] ?? ''
+}
+
 export const OrdersPage = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const [orders, setOrders] = useState<Order[]>([])
@@ -187,7 +207,7 @@ export const OrdersPage = () => {
         {orders.map(order => {
           const isTaxi = order.type === 'TAXI'
           const cfg = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.PENDING
-          const next = isTaxi ? undefined : NEXT_STATUS[order.status]
+          const next = isTaxi ? undefined : nextAdminStatus(order)
           const busy = updatingId === order.id
 
           return (
@@ -230,6 +250,20 @@ export const OrdersPage = () => {
                       }}
                     >
                       🏃 Самовывоз
+                    </span>
+                  )}
+                  {order.type === 'DINE_IN' && (
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        background: '#FEF3C7',
+                        color: '#92400E',
+                        padding: '2px 8px',
+                        borderRadius: 6,
+                      }}
+                    >
+                      🍽️ В зал
                     </span>
                   )}
                   <span style={{ fontSize: 13, color: '#94a3b8' }}>
@@ -344,7 +378,7 @@ export const OrdersPage = () => {
                       opacity: busy ? 0.7 : 1,
                     }}
                   >
-                    {busy ? '…' : NEXT_LABEL[order.status]}
+                    {busy ? '…' : nextAdminLabel(order)}
                   </button>
                 )}
 
@@ -369,7 +403,11 @@ export const OrdersPage = () => {
 
                 {order.status === 'READY' && (
                   <span style={{ fontSize: 13, color: '#64748b' }}>
-                    {isTaxi ? 'Курьер может взять заказ в приложении' : 'Дальше заказ забирает курьер'}
+                    {isTaxi
+                      ? 'Курьер может взять заказ в приложении'
+                      : isSelfServiceOrder(order.type)
+                        ? 'Отметьте выдачу или подачу в зале'
+                        : 'Дальше заказ забирает курьер'}
                   </span>
                 )}
               </div>
