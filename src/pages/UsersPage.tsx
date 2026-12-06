@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { User, Role } from '../types'
-import { getUsers, updateUserRole, deleteUser, updateUserPassword } from '../api/usersApi'
+import { getUsers, updateUserRole, deleteUser, updateUserPassword, createUser } from '../api/usersApi'
 import { getApiErrorMessage } from '../utils/apiError'
 
 const MIN_PASSWORD_LENGTH = 6
@@ -28,6 +28,12 @@ export const UsersPage = () => {
   const [newPassword, setNewPassword] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const [savingPassword, setSavingPassword] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [createForm, setCreateForm] = useState<{ name: string; email: string; phone: string; password: string; role: Role }>(
+    { name: '', email: '', phone: '', password: '', role: 'RESTAURANT' },
+  )
+  const [createError, setCreateError] = useState('')
+  const [creating, setCreating] = useState(false)
 
   const fetchUsers = async () => {
     try {
@@ -98,12 +104,66 @@ export const UsersPage = () => {
     }
   }
 
+  const openCreateModal = () => {
+    setCreateForm({ name: '', email: '', phone: '', password: generatePassword(), role: 'RESTAURANT' })
+    setCreateError('')
+    setCreateOpen(true)
+  }
+
+  const closeCreateModal = () => {
+    if (creating) return
+    setCreateOpen(false)
+  }
+
+  const handleCreate = async () => {
+    const name = createForm.name.trim()
+    const email = createForm.email.trim().toLowerCase()
+    const password = createForm.password.trim()
+    if (!name) return setCreateError('Укажите имя или название')
+    if (!email.includes('@')) return setCreateError('Укажите корректный email')
+    if (password.length < MIN_PASSWORD_LENGTH) return setCreateError(`Пароль минимум ${MIN_PASSWORD_LENGTH} символов`)
+    try {
+      setCreating(true)
+      setCreateError('')
+      const created = await createUser({
+        name,
+        email,
+        password,
+        phone: createForm.phone.trim() || undefined,
+        role: createForm.role,
+      })
+      setUsers(prev => [created, ...prev])
+      setCreateOpen(false)
+      alert(`Пользователь создан.\nEmail: ${email}\nПароль: ${password}\n\nПередайте эти данные владельцу.`)
+    } catch (e) {
+      setCreateError(getApiErrorMessage(e, 'Не удалось создать пользователя'))
+    } finally {
+      setCreating(false)
+    }
+  }
+
   if (loading) return <div>Загрузка...</div>
   if (error) return <div style={{ color: '#ef4444' }}>{error}</div>
 
   return (
     <div>
-      <h2 className="admin-page-title" style={{ margin: '0 0 24px', fontSize: 24 }}>👥 Пользователи</h2>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '0 0 24px', flexWrap: 'wrap' }}>
+        <h2 className="admin-page-title" style={{ margin: 0, fontSize: 24 }}>👥 Пользователи</h2>
+        <button
+          onClick={openCreateModal}
+          style={{
+            padding: '8px 16px',
+            background: '#2563eb',
+            color: '#fff',
+            border: 'none',
+            borderRadius: 8,
+            cursor: 'pointer',
+            fontWeight: 600,
+          }}
+        >
+          + Добавить пользователя
+        </button>
+      </div>
 
       <div className="admin-table-wrap" style={{ background: '#fff', borderRadius: 12, boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -190,6 +250,142 @@ export const UsersPage = () => {
           </tbody>
         </table>
       </div>
+
+      {createOpen && (
+        <div
+          onClick={closeCreateModal}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15,23,42,0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+            zIndex: 1000,
+          }}
+        >
+          <form
+            onClick={e => e.stopPropagation()}
+            onSubmit={e => {
+              e.preventDefault()
+              handleCreate()
+            }}
+            style={{
+              background: '#fff',
+              borderRadius: 12,
+              padding: 24,
+              width: '100%',
+              maxWidth: 440,
+              boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
+            }}
+          >
+            <h3 style={{ margin: '0 0 16px', fontSize: 18 }}>Новый пользователь</h3>
+
+            <label style={labelStyle}>Роль</label>
+            <select
+              value={createForm.role}
+              onChange={e => setCreateForm(f => ({ ...f, role: e.target.value as Role }))}
+              style={fieldStyle}
+            >
+              {ROLES.map(r => (
+                <option key={r} value={r}>{r}</option>
+              ))}
+            </select>
+
+            <label style={labelStyle}>Имя или название</label>
+            <input
+              type="text"
+              value={createForm.name}
+              onChange={e => setCreateForm(f => ({ ...f, name: e.target.value }))}
+              autoFocus
+              autoComplete="off"
+              style={fieldStyle}
+            />
+
+            <label style={labelStyle}>Email (логин для входа)</label>
+            <input
+              type="email"
+              value={createForm.email}
+              onChange={e => setCreateForm(f => ({ ...f, email: e.target.value }))}
+              autoComplete="off"
+              style={fieldStyle}
+            />
+
+            <label style={labelStyle}>Телефон (необязательно)</label>
+            <input
+              type="tel"
+              value={createForm.phone}
+              onChange={e => setCreateForm(f => ({ ...f, phone: e.target.value }))}
+              autoComplete="off"
+              style={fieldStyle}
+            />
+
+            <label style={labelStyle}>Пароль</label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="text"
+                value={createForm.password}
+                onChange={e => setCreateForm(f => ({ ...f, password: e.target.value }))}
+                autoComplete="off"
+                style={{ ...fieldStyle, flex: 1, marginBottom: 0, fontFamily: 'monospace' }}
+              />
+              <button
+                type="button"
+                onClick={() => setCreateForm(f => ({ ...f, password: generatePassword() }))}
+                disabled={creating}
+                style={{
+                  padding: '8px 12px',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                  fontSize: 13,
+                }}
+              >
+                Сгенерировать
+              </button>
+            </div>
+
+            {createError && (
+              <div style={{ color: '#ef4444', fontSize: 13, marginTop: 8 }}>{createError}</div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
+              <button
+                type="button"
+                onClick={closeCreateModal}
+                disabled={creating}
+                style={{
+                  padding: '8px 14px',
+                  background: '#fff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                }}
+              >
+                Отмена
+              </button>
+              <button
+                type="submit"
+                disabled={creating}
+                style={{
+                  padding: '8px 14px',
+                  background: '#2563eb',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 6,
+                  cursor: creating ? 'default' : 'pointer',
+                  fontWeight: 600,
+                  opacity: creating ? 0.7 : 1,
+                }}
+              >
+                {creating ? 'Создание...' : 'Создать'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {passwordUser && (
         <div
@@ -301,6 +497,25 @@ export const UsersPage = () => {
       )}
     </div>
   )
+}
+
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  fontSize: 13,
+  fontWeight: 600,
+  color: '#475569',
+  marginBottom: 6,
+}
+
+const fieldStyle: React.CSSProperties = {
+  width: '100%',
+  boxSizing: 'border-box',
+  padding: '8px 10px',
+  border: '1px solid #e2e8f0',
+  borderRadius: 6,
+  fontSize: 14,
+  marginBottom: 12,
+  background: '#fff',
 }
 
 const th: React.CSSProperties = {

@@ -26,6 +26,13 @@ export const SettingsPage = () => {
   }, [])
 
   const handleSave = async () => {
+    const open = settings.taxiOpenTime?.trim() || ''
+    const close = settings.taxiCloseTime?.trim() || ''
+    if ((open && !close) || (!open && close)) {
+      setError('Укажите оба времени (с и до) или очистите оба поля для круглосуточного режима')
+      return
+    }
+
     try {
       setIsSaving(true)
       setError(null)
@@ -34,14 +41,21 @@ export const SettingsPage = () => {
         deliveryFee: settings.deliveryFee,
         serviceFee: settings.serviceFee,
         taxiFee: settings.taxiFee,
-        taxiOpenTime: settings.taxiOpenTime?.trim() || null,
-        taxiCloseTime: settings.taxiCloseTime?.trim() || null,
+        taxiOpenTime: open || null,
+        taxiCloseTime: close || null,
       })
       setSettings(data)
       setSuccess(true)
       setTimeout(() => setSuccess(false), 3000)
     } catch (e: any) {
-      setError(e?.response?.data?.message || 'Ошибка сохранения')
+      if (!e?.response) {
+        setError(
+          'Сервер не ответил (сеть или бэкенд на Amvera). Проверьте логи деплоя и что применена миграция taxi_open_time.',
+        )
+      } else {
+        const msg = e.response?.data?.message
+        setError(Array.isArray(msg) ? msg[0] : msg || 'Ошибка сохранения')
+      }
     } finally {
       setIsSaving(false)
     }

@@ -32,6 +32,19 @@ export const updateUserRole = async (id: string, role: Role): Promise<User> => {
   return { ...data, role }
 }
 
+export interface CreateUserInput {
+  name: string
+  email: string
+  password: string
+  phone?: string
+  role: Role
+}
+
+export const createUser = async (input: CreateUserInput): Promise<User> => {
+  const { data } = await api.post<UserListItem>('/users', input)
+  return { ...data, role: data.role ?? input.role } as User
+}
+
 export const updateUserPassword = async (id: string, password: string): Promise<void> => {
   await api.patch(`/users/${id}`, { password })
 }

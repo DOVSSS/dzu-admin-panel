@@ -10,6 +10,7 @@ import { Layout } from './components/Layout'
 import { CategoriesPage } from './pages/CategoriesPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { RevenuePage } from './pages/RevenuePage'
+import { BroadcastPage } from './pages/BroadcastPage'
 export default function App() {
   return (
     <AuthProvider>
@@ -32,6 +33,7 @@ export default function App() {
             <Route path="restaurants" element={<RestaurantsPage />} />
             <Route path="orders" element={<OrdersPage />} />
             <Route path="revenue" element={<RevenuePage />} />
+            <Route path="broadcast" element={<BroadcastPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

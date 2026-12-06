@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { to: '/revenue', label: '💰 Выручка' },
   { to: '/categories', label: '🏷️ Категории' },
   { to: '/settings', label: '⚙️ Настройки' },
+  { to: '/broadcast', label: '📣 Рассылка' },
 ] as const
 
 export const Layout = () => {
