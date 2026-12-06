@@ -337,6 +337,7 @@ export const UsersPage = () => {
                 style={{
                   padding: '8px 12px',
                   background: '#f8fafc',
+                  color: '#1e293b',
                   border: '1px solid #e2e8f0',
                   borderRadius: 6,
                   cursor: 'pointer',
@@ -359,6 +360,7 @@ export const UsersPage = () => {
                 style={{
                   padding: '8px 14px',
                   background: '#fff',
+                  color: '#1e293b',
                   border: '1px solid #e2e8f0',
                   borderRadius: 6,
                   cursor: 'pointer',
@@ -433,6 +435,8 @@ export const UsersPage = () => {
                 autoComplete="off"
                 style={{
                   flex: 1,
+                  background: '#fff',
+                  color: '#1e293b',
                   padding: '8px 10px',
                   border: '1px solid #e2e8f0',
                   borderRadius: 6,
@@ -447,6 +451,7 @@ export const UsersPage = () => {
                 style={{
                   padding: '8px 12px',
                   background: '#f8fafc',
+                  color: '#1e293b',
                   border: '1px solid #e2e8f0',
                   borderRadius: 6,
                   cursor: 'pointer',
@@ -468,6 +473,7 @@ export const UsersPage = () => {
                 style={{
                   padding: '8px 14px',
                   background: '#fff',
+                  color: '#1e293b',
                   border: '1px solid #e2e8f0',
                   borderRadius: 6,
                   cursor: 'pointer',
@@ -516,6 +522,8 @@ const fieldStyle: React.CSSProperties = {
   fontSize: 14,
   marginBottom: 12,
   background: '#fff',
+  color: '#1e293b',
+  colorScheme: 'light',
 }
 
 const th: React.CSSProperties = {
