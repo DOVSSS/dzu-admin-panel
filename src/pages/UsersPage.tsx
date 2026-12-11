@@ -13,6 +13,18 @@ const generatePassword = () => {
 
 const ROLES: Role[] = ['USER', 'RESTAURANT', 'COURIER', 'ADMIN']
 
+function matchesUser(user: User, rawQuery: string): boolean {
+  const query = rawQuery.trim().toLowerCase()
+  if (!query) return true
+  const text = [user.name, user.email, user.phone].filter(Boolean).join(' ').toLowerCase()
+  if (text.includes(query)) return true
+  const digits = query.replace(/\D/g, '')
+  if (digits.length >= 2) {
+    return (user.phone || '').replace(/\D/g, '').includes(digits)
+  }
+  return false
+}
+
 const roleColors: Record<Role, string> = {
   USER: '#64748b',
   RESTAURANT: '#f59e0b',
@@ -34,6 +46,7 @@ export const UsersPage = () => {
   )
   const [createError, setCreateError] = useState('')
   const [creating, setCreating] = useState(false)
+  const [query, setQuery] = useState('')
 
   const fetchUsers = async () => {
     try {
@@ -142,6 +155,8 @@ export const UsersPage = () => {
     }
   }
 
+  const filteredUsers = users.filter(user => matchesUser(user, query))
+
   if (loading) return <div>Загрузка...</div>
   if (error) return <div style={{ color: '#ef4444' }}>{error}</div>
 
@@ -165,6 +180,38 @@ export const UsersPage = () => {
         </button>
       </div>
 
+      <label htmlFor="user-search" style={{ display: 'block', maxWidth: 420, marginBottom: 16 }}>
+        <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#475569', marginBottom: 6 }}>
+          Поиск
+        </span>
+        <input
+          id="user-search"
+          type="search"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Escape') setQuery('')
+          }}
+          placeholder="Имя, email или телефон"
+          autoComplete="off"
+          style={{
+            width: '100%',
+            boxSizing: 'border-box',
+            padding: '10px 12px',
+            border: '1px solid #e2e8f0',
+            borderRadius: 8,
+            fontSize: 16,
+            background: '#fff',
+            color: '#1e293b',
+          }}
+        />
+        {query.trim() && (
+          <span style={{ display: 'block', marginTop: 6, fontSize: 13, color: '#64748b' }}>
+            Найдено {filteredUsers.length} из {users.length}
+          </span>
+        )}
+      </label>
+
       <div className="admin-table-wrap" style={{ background: '#fff', borderRadius: 12, boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
@@ -177,7 +224,14 @@ export const UsersPage = () => {
             </tr>
           </thead>
           <tbody>
-            {users.map(user => (
+            {filteredUsers.length === 0 && (
+              <tr>
+                <td colSpan={5} style={{ ...td, color: '#64748b', textAlign: 'center' }}>
+                  {users.length === 0 ? 'Пользователей пока нет' : 'Никого не найдено'}
+                </td>
+              </tr>
+            )}
+            {filteredUsers.map(user => (
               <tr key={user.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                 <td style={td}>{user.name}</td>
                 <td style={td}>{user.email}</td>
