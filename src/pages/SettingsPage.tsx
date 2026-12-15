@@ -86,7 +86,10 @@ export const SettingsPage = () => {
         <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 20 }}>Стоимость доставки и сборов</h2>
 
         <label style={labelStyle}>
-          Стоимость доставки (₽)
+          Запасная стоимость доставки (₽)
+          <span style={{ fontSize: 12, fontWeight: 400, color: '#64748b' }}>
+            Когда у клиента или ресторана не выбрано село или цена между сёлами не заполнена. Цены по сёлам — в разделе «Сёла».
+          </span>
           <input
             type="number"
             min={0}

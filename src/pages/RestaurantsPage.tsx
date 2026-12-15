@@ -1,19 +1,27 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Restaurant } from '../types'
-import { getRestaurants, deleteRestaurant } from '../api/restaurantsApi'
+import type { Restaurant, RestaurantSection, Village } from '../types'
+import {
+  getRestaurants,
+  deleteRestaurant,
+  updateRestaurantSection,
+  updateRestaurantVillage,
+} from '../api/restaurantsApi'
+import { getVillages } from '../api/villagesApi'
 import { assetUrl } from '../config'
 
 export const RestaurantsPage = () => {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
+  const [villages, setVillages] = useState<Village[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const fetchRestaurants = async () => {
     try {
       setLoading(true)
-      const data = await getRestaurants()
+      const [data, villageList] = await Promise.all([getRestaurants(), getVillages().catch(() => [])])
       setRestaurants(data)
+      setVillages(villageList)
     } catch {
       setError('Не удалось загрузить рестораны')
     } finally {
@@ -35,6 +43,24 @@ export const RestaurantsPage = () => {
         (e as { response?: { data?: { message?: string } } })?.response?.data
           ?.message ?? 'Ошибка при удалении'
       alert(msg)
+    }
+  }
+
+  const handleSectionChange = async (id: string, section: RestaurantSection) => {
+    try {
+      await updateRestaurantSection(id, section)
+      setRestaurants(prev => prev.map(r => (r.id === id ? { ...r, section } : r)))
+    } catch {
+      alert('Не удалось сменить раздел')
+    }
+  }
+
+  const handleVillageChange = async (id: string, villageId: string | null) => {
+    try {
+      await updateRestaurantVillage(id, villageId)
+      setRestaurants(prev => prev.map(r => (r.id === id ? { ...r, villageId } : r)))
+    } catch {
+      alert('Не удалось сменить село')
     }
   }
 
@@ -71,6 +97,48 @@ export const RestaurantsPage = () => {
               <div style={{ fontSize: 13, color: '#64748b', marginBottom: 12 }}>
                 Владелец ID: {r.ownerId ?? '—'}
               </div>
+              <label style={{ display: 'block', fontSize: 13, color: '#64748b', marginBottom: 12 }}>
+                Раздел
+                <select
+                  value={r.section ?? 'FOOD'}
+                  onChange={e => handleSectionChange(r.id, e.target.value as RestaurantSection)}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    marginTop: 4,
+                    padding: '6px 8px',
+                    borderRadius: 8,
+                    border: '1px solid #e2e8f0',
+                    fontSize: 14,
+                  }}
+                >
+                  <option value="FOOD">🍽️ Еда</option>
+                  <option value="BEAUTY">💄 Красота и здоровье</option>
+                </select>
+              </label>
+              <label style={{ display: 'block', fontSize: 13, color: '#64748b', marginBottom: 12 }}>
+                Село
+                <select
+                  value={r.villageId ?? ''}
+                  onChange={e => handleVillageChange(r.id, e.target.value || null)}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    marginTop: 4,
+                    padding: '6px 8px',
+                    borderRadius: 8,
+                    border: `1px solid ${r.villageId ? '#e2e8f0' : '#fcd34d'}`,
+                    fontSize: 14,
+                  }}
+                >
+                  <option value="">— не выбрано (заказ всем курьерам) —</option>
+                  {villages.map(v => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}{v.isActive ? '' : ' (выключено)'}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <Link
                 to={`/orders?restaurantId=${r.id}`}
                 style={{

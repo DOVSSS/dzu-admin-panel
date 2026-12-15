@@ -8,6 +8,21 @@ export interface User {
   phone: string
   avatarPath: string
   createdAt: string
+  villageId?: string | null
+}
+
+export interface Village {
+  id: string
+  name: string
+  isCity: boolean
+  isActive: boolean
+  sortOrder: number
+}
+
+export interface VillageRoute {
+  villageAId: string
+  villageBId: string
+  fee: number
 }
 
 export interface RestaurantProductRef {
@@ -21,8 +36,12 @@ export interface Restaurant {
   image: string
   ownerId: string | null
   createdAt: string
+  section?: RestaurantSection
+  villageId?: string | null
   products?: RestaurantProductRef[]
 }
+
+export type RestaurantSection = 'FOOD' | 'BEAUTY'
 
 export interface OrderItem {
   id: string

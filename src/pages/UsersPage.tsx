@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { User, Role } from '../types'
+import type { User, Role, Village } from '../types'
 import { getUsers, updateUserRole, deleteUser, updateUserPassword, createUser } from '../api/usersApi'
+import { getVillages, setUserVillage } from '../api/villagesApi'
 import { getApiErrorMessage } from '../utils/apiError'
 
 const MIN_PASSWORD_LENGTH = 6
@@ -34,6 +35,7 @@ const roleColors: Record<Role, string> = {
 
 export const UsersPage = () => {
   const [users, setUsers] = useState<User[]>([])
+  const [villages, setVillages] = useState<Village[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [passwordUser, setPasswordUser] = useState<User | null>(null)
@@ -51,8 +53,9 @@ export const UsersPage = () => {
   const fetchUsers = async () => {
     try {
       setLoading(true)
-      const data = await getUsers()
+      const [data, villageList] = await Promise.all([getUsers(), getVillages().catch(() => [])])
       setUsers(data)
+      setVillages(villageList)
     } catch {
       setError('Не удалось загрузить пользователей')
     } finally {
@@ -70,6 +73,15 @@ export const UsersPage = () => {
       setUsers(prev => prev.map(u => u.id === id ? { ...u, role: updated.role } : u))
     } catch {
       alert('Ошибка при смене роли')
+    }
+  }
+
+  const handleVillageChange = async (id: string, villageId: string | null) => {
+    try {
+      const updated = await setUserVillage(id, villageId)
+      setUsers(prev => prev.map(u => (u.id === id ? { ...u, villageId: updated.villageId } : u)))
+    } catch (e) {
+      alert(getApiErrorMessage(e, 'Не удалось сменить село'))
     }
   }
 
@@ -220,13 +232,14 @@ export const UsersPage = () => {
               <th style={th}>Email</th>
               <th style={th}>Телефон</th>
               <th style={th}>Роль</th>
+              <th style={th}>Село</th>
               <th style={th}>Действия</th>
             </tr>
           </thead>
           <tbody>
             {filteredUsers.length === 0 && (
               <tr>
-                <td colSpan={5} style={{ ...td, color: '#64748b', textAlign: 'center' }}>
+                <td colSpan={6} style={{ ...td, color: '#64748b', textAlign: 'center' }}>
                   {users.length === 0 ? 'Пользователей пока нет' : 'Никого не найдено'}
                 </td>
               </tr>
@@ -267,6 +280,18 @@ export const UsersPage = () => {
     </option>
   ))}
 </select>
+                </td>
+                <td style={td}>
+                  <select
+                    value={user.villageId ?? ''}
+                    onChange={e => handleVillageChange(user.id, e.target.value || null)}
+                    style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid #e2e8f0', fontSize: 13, background: '#fff', color: '#1e293b' }}
+                  >
+                    <option value="">—</option>
+                    {villages.map(v => (
+                      <option key={v.id} value={v.id}>{v.name}</option>
+                    ))}
+                  </select>
                 </td>
                 <td style={{ ...td, whiteSpace: 'nowrap' }}>
                   <button
