@@ -5,13 +5,21 @@ interface Settings {
   deliveryFee: number
   serviceFee: number
   taxiFee: number
+  courierPickupFee: number
+  courierTruckFee: number
   taxiOpenTime?: string | null
   taxiCloseTime?: string | null
   taxiIsOpen?: boolean
 }
 
 export const SettingsPage = () => {
-  const [settings, setSettings] = useState<Settings>({ deliveryFee: 150, serviceFee: 50, taxiFee: 200 })
+  const [settings, setSettings] = useState<Settings>({
+    deliveryFee: 150,
+    serviceFee: 50,
+    taxiFee: 200,
+    courierPickupFee: 300,
+    courierTruckFee: 500,
+  })
   const [isLoading, setIsLoading] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [success, setSuccess] = useState(false)
@@ -41,6 +49,8 @@ export const SettingsPage = () => {
         deliveryFee: settings.deliveryFee,
         serviceFee: settings.serviceFee,
         taxiFee: settings.taxiFee,
+        courierPickupFee: settings.courierPickupFee,
+        courierTruckFee: settings.courierTruckFee,
         taxiOpenTime: open || null,
         taxiCloseTime: close || null,
       })
@@ -167,6 +177,39 @@ export const SettingsPage = () => {
 
         <div style={{ marginTop: 8, padding: 12, background: '#f8fafc', borderRadius: 8, fontSize: 13, color: '#64748b' }}>
           Оставьте оба поля пустыми, если такси доступно круглосуточно. Время считается по Москве, как у ресторанов.
+        </div>
+
+        <h2 style={{ fontSize: 16, fontWeight: 600, margin: '28px 0 20px' }}>Вызов курьера (по селу)</h2>
+
+        <label style={labelStyle}>
+          Легковая (₽)
+          <input type="number" value={settings.taxiFee} disabled style={{ ...inputStyle, background: '#f1f5f9' }} />
+        </label>
+
+        <label style={labelStyle}>
+          Пикап (₽)
+          <input
+            type="number"
+            min={0}
+            value={settings.courierPickupFee}
+            onChange={e => setSettings(prev => ({ ...prev, courierPickupFee: Number(e.target.value) }))}
+            style={inputStyle}
+          />
+        </label>
+
+        <label style={labelStyle}>
+          Бортовая машина (₽)
+          <input
+            type="number"
+            min={0}
+            value={settings.courierTruckFee}
+            onChange={e => setSettings(prev => ({ ...prev, courierTruckFee: Number(e.target.value) }))}
+            style={inputStyle}
+          />
+        </label>
+
+        <div style={{ marginTop: 8, padding: 12, background: '#f8fafc', borderRadius: 8, fontSize: 13, color: '#64748b' }}>
+          Легковая стоит как такси — меняется полем «Стоимость поездки на такси». За село цена всегда договорная с курьером.
         </div>
 
         {error && <p style={{ color: '#ef4444', marginTop: 12, fontSize: 14 }}>{error}</p>}

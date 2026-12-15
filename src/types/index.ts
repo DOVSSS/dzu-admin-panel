@@ -48,7 +48,9 @@ export type OrderStatus =
   | 'DELIVERED'
   | 'CANCELLED'
 
-export type OrderType = 'FOOD' | 'TAXI' | 'PICKUP' | 'DINE_IN'
+export type OrderType = 'FOOD' | 'TAXI' | 'COURIER' | 'PICKUP' | 'DINE_IN'
+
+export type CourierVehicleType = 'CAR' | 'PICKUP' | 'TRUCK'
 
 export interface Order {
   id: string
@@ -58,6 +60,8 @@ export interface Order {
   total: number
   deliveryAddress: string | null
   destinationAddress?: string | null
+  vehicleType?: CourierVehicleType | null
+  outOfVillage?: boolean
   comment?: string | null
   createdAt: string
   user: (Pick<User, 'id' | 'email' | 'name' | 'phone'> & { address?: string }) | null

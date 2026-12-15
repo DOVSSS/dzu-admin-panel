@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { Order, OrderStatus, Restaurant } from '../types'
+import type { CourierVehicleType, Order, OrderStatus, Restaurant } from '../types'
 import { cancelOrder, getOrders, updateOrderStatus } from '../api/ordersApi'
 import { getRestaurants } from '../api/restaurantsApi'
 import { assetUrl } from '../config'
@@ -44,10 +44,16 @@ const FILTER_STATUSES: { value: '' | OrderStatus; label: string }[] = [
 const canCancel = (status: OrderStatus) =>
   ['PENDING', 'ACCEPTED', 'READY', 'DELIVERING'].includes(status)
 
+const VEHICLE_LABELS: Record<CourierVehicleType, string> = {
+  CAR: 'легковая',
+  PICKUP: 'пикап',
+  TRUCK: 'бортовая',
+}
+
 const isSelfServiceOrder = (type?: string) => type === 'PICKUP' || type === 'DINE_IN'
 
 function nextAdminStatus(order: Order): OrderStatus | undefined {
-  if (order.type === 'TAXI') return undefined
+  if (order.type === 'TAXI' || order.type === 'COURIER') return undefined
   if (isSelfServiceOrder(order.type)) {
     if (order.status === 'PENDING') return 'ACCEPTED'
     if (order.status === 'ACCEPTED') return 'READY'
@@ -205,7 +211,8 @@ export const OrdersPage = () => {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {orders.map(order => {
-          const isTaxi = order.type === 'TAXI'
+          const isCourierCall = order.type === 'COURIER'
+          const isTaxi = order.type === 'TAXI' || isCourierCall
           const cfg = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.PENDING
           const next = isTaxi ? undefined : nextAdminStatus(order)
           const busy = updatingId === order.id
@@ -235,7 +242,9 @@ export const OrdersPage = () => {
                         borderRadius: 6,
                       }}
                     >
-                      🚕 Такси
+                      {isCourierCall
+                        ? `📦 Курьер · ${order.vehicleType ? VEHICLE_LABELS[order.vehicleType] : '—'} · ${order.outOfVillage ? 'за село' : 'по селу'}`
+                        : '🚕 Такси'}
                     </span>
                   )}
                   {order.type === 'PICKUP' && (
@@ -271,7 +280,7 @@ export const OrdersPage = () => {
                   </span>
                 </div>
                 <div style={{ fontWeight: 700, fontSize: 16, color: '#6366f1' }}>
-                  {order.total} ₽
+                  {isCourierCall && order.outOfVillage ? 'Договорная' : `${order.total} ₽`}
                 </div>
               </div>
 
