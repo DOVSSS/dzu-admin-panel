@@ -167,7 +167,7 @@ export const VillagesPage = () => {
 
   return (
     <div>
-      <h2 className="admin-page-title" style={{ margin: '0 0 24px', fontSize: 24 }}>🏘️ Сёла и цены доставки</h2>
+      <h2 className="admin-page-title" style={{ margin: '0 0 24px', fontSize: 24, color: '#0f172a' }}>🏘️ Сёла и цены доставки</h2>
 
       {notice && <div style={noticeStyle}>✅ {notice}</div>}
 
@@ -243,6 +243,8 @@ export const VillagesPage = () => {
                             padding: '4px 6px',
                             border: `1px solid ${changed ? '#6366f1' : value === '' ? '#fcd34d' : '#e2e8f0'}`,
                             background: value === '' ? '#fffbeb' : '#fff',
+                            color: '#1e293b',
+                            colorScheme: 'light',
                             borderRadius: 6,
                             fontSize: 13,
                           }}
@@ -310,7 +312,7 @@ const card: React.CSSProperties = {
   marginBottom: 20,
 }
 
-const h3: React.CSSProperties = { fontSize: 16, fontWeight: 600, margin: '0 0 8px' }
+const h3: React.CSSProperties = { fontSize: 16, fontWeight: 600, margin: '0 0 8px', color: '#0f172a' }
 
 const hint: React.CSSProperties = { fontSize: 13, color: '#64748b', margin: '0 0 16px' }
 
@@ -319,6 +321,9 @@ const input: React.CSSProperties = {
   border: '1px solid #e2e8f0',
   borderRadius: 8,
   fontSize: 15,
+  color: '#1e293b',
+  background: '#fff',
+  colorScheme: 'light',
 }
 
 const primaryBtn: React.CSSProperties = {
