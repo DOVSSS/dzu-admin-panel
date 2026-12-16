@@ -111,7 +111,9 @@ export const SettingsPage = () => {
         </label>
 
         <div style={{ marginTop: 8, padding: 12, background: '#f8fafc', borderRadius: 8, fontSize: 13, color: '#64748b' }}>
-          Итого к оплате = сумма блюд + {settings.deliveryFee} ₽ (доставка) + {settings.serviceFee} ₽ (сервис)
+          Сервисный сбор один для всех разделов: еда, красота, такси, вызов курьера. Клиент видит его внутри
+          стоимости доставки (например, {settings.deliveryFee} + {settings.serviceFee} = {settings.deliveryFee + settings.serviceFee} ₽),
+          а курьер — отдельно, как свой долг. При самовывозе и «В зал» сбор показывается отдельной строкой и его должен ресторан.
         </div>
 
         <h2 style={{ fontSize: 16, fontWeight: 600, margin: '28px 0 20px' }}>Такси</h2>
@@ -128,7 +130,7 @@ export const SettingsPage = () => {
         </label>
 
         <div style={{ marginTop: 8, padding: 12, background: '#f8fafc', borderRadius: 8, fontSize: 13, color: '#64748b' }}>
-          Клиент платит за такси ровно {settings.taxiFee} ₽. Доставка еды и сервисный сбор к такси не применяются.
+          Клиент видит {settings.taxiFee + settings.serviceFee} ₽: поездка {settings.taxiFee} ₽ + сервисный сбор {settings.serviceFee} ₽.
         </div>
 
         <h3 style={{ fontSize: 14, fontWeight: 600, margin: '20px 0 12px', color: '#374151' }}>
@@ -212,7 +214,8 @@ export const SettingsPage = () => {
         </label>
 
         <div style={{ marginTop: 8, padding: 12, background: '#f8fafc', borderRadius: 8, fontSize: 13, color: '#64748b' }}>
-          Легковая стоит как такси — меняется полем «Стоимость поездки на такси». За село цена всегда договорная с курьером.
+          Легковая стоит как такси — меняется полем «Стоимость поездки на такси». К цене по селу клиенту прибавляется
+          сервисный сбор. За село цена договорная с курьером, но сбор курьер всё равно должен.
         </div>
 
         {error && <p style={{ color: '#ef4444', marginTop: 12, fontSize: 14 }}>{error}</p>}
