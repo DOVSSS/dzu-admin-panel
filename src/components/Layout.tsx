@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { to: '/categories', label: '🏷️ Категории' },
   { to: '/settings', label: '⚙️ Настройки' },
   { to: '/broadcast', label: '📣 Рассылка' },
+  { to: '/contest', label: '🏆 Конкурс' },
 ] as const
 
 export const Layout = () => {

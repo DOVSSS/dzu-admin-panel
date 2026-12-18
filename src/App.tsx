@@ -12,6 +12,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { RevenuePage } from './pages/RevenuePage'
 import { BroadcastPage } from './pages/BroadcastPage'
 import { VillagesPage } from './pages/VillagesPage'
+import { ContestPage } from './pages/ContestPage'
 export default function App() {
   return (
     <AuthProvider>
@@ -36,6 +37,7 @@ export default function App() {
             <Route path="revenue" element={<RevenuePage />} />
             <Route path="broadcast" element={<BroadcastPage />} />
             <Route path="villages" element={<VillagesPage />} />
+            <Route path="contest" element={<ContestPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
