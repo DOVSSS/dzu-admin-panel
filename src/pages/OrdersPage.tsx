@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom'
 import type { CourierVehicleType, Order, OrderStatus, Restaurant } from '../types'
 import { cancelOrder, getOrders, updateOrderStatus } from '../api/ordersApi'
 import { getRestaurants } from '../api/restaurantsApi'
-import { assetUrl } from '../config'
 import {
   buildProductRestaurantMap,
   buildRestaurantNameMap,
@@ -77,6 +76,15 @@ export const OrdersPage = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [updatingId, setUpdatingId] = useState<string | null>(null)
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
+
+  const toggleItems = (id: string) =>
+    setExpandedIds(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
 
   const restaurantId = searchParams.get('restaurantId') ?? ''
   const statusFilter = (searchParams.get('status') ?? '') as '' | OrderStatus
@@ -296,6 +304,20 @@ export const OrdersPage = () => {
                 {order.user?.email ? ` · ${order.user.email}` : ''}
               </div>
 
+              {order.courier ? (
+                <div style={{ fontSize: 13, color: '#1e293b', marginBottom: 8 }}>
+                  🛵 Курьер: <b>{order.courier.name || 'Без имени'}</b>
+                  {order.courier.phone ? ` · ${order.courier.phone}` : ''}
+                </div>
+              ) : (
+                !isSelfServiceOrder(order.type) &&
+                canCancel(order.status) && (
+                  <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 8 }}>
+                    🛵 Курьер не назначен
+                  </div>
+                )
+              )}
+
               {(order.deliveryAddress || order.user?.address) && (
                 <div style={{ fontSize: 13, color: '#64748b', marginBottom: isTaxi ? 4 : 12 }}>
                   📍 {isTaxi ? 'Откуда: ' : ''}{order.deliveryAddress || order.user?.address}
@@ -314,45 +336,60 @@ export const OrdersPage = () => {
                 </div>
               )}
 
-              <div style={{ marginBottom: 12 }}>
-                {!isTaxi && order.items.map(item => {
-                  const itemRestaurant = getItemRestaurantLabel(
-                    item,
-                    restaurantNameById,
-                    productRestaurantMap,
-                  )
-                  return (
-                  <div
-                    key={item.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      padding: '6px 0',
-                      borderBottom: '1px solid #f1f5f9',
-                      fontSize: 14,
-                    }}
+              {!isTaxi && order.items.length > 0 && (
+                <div style={{ marginBottom: 12 }}>
+                  <button
+                    type="button"
+                    onClick={() => toggleItems(order.id)}
+                    style={itemsToggleStyle}
                   >
-                    <img
-                      src={assetUrl(item.productImage)}
-                      alt={item.productName}
-                      onError={e => {
-                        e.currentTarget.src = 'https://placehold.co/40x40?text=?'
+                    <span style={{ color: '#94a3b8' }}>{expandedIds.has(order.id) ? '▾' : '▸'}</span>
+                    <span
+                      style={{
+                        flex: 1,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        textAlign: 'left',
                       }}
-                      style={{ width: 40, height: 40, borderRadius: 6, objectFit: 'cover' }}
-                    />
-                    <span style={{ flex: 1 }}>{item.productName}</span>
-                    {itemRestaurant && (
-                      <span style={{ fontSize: 12, color: '#94a3b8' }}>
-                        {itemRestaurant}
-                      </span>
-                    )}
-                    <span style={{ color: '#94a3b8' }}>x{item.quantity}</span>
-                    <span style={{ fontWeight: 600 }}>{item.price * item.quantity} ₽</span>
-                  </div>
-                  )
-                })}
-              </div>
+                    >
+                      {expandedIds.has(order.id)
+                        ? `Состав заказа · ${order.items.length} поз.`
+                        : order.items.map(i => `${i.productName} ×${i.quantity}`).join(', ')}
+                    </span>
+                  </button>
+
+                  {expandedIds.has(order.id) && order.items.map(item => {
+                    const itemRestaurant = getItemRestaurantLabel(
+                      item,
+                      restaurantNameById,
+                      productRestaurantMap,
+                    )
+                    return (
+                      <div
+                        key={item.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          padding: '6px 0 6px 20px',
+                          borderBottom: '1px solid #f1f5f9',
+                          fontSize: 14,
+                        }}
+                      >
+                        <span style={{ flex: 1 }}>{item.productName}</span>
+                        {itemRestaurant && (
+                          <span style={{ fontSize: 12, color: '#94a3b8' }}>
+                            {itemRestaurant}
+                          </span>
+                        )}
+                        <span style={{ color: '#94a3b8' }}>x{item.quantity}</span>
+                        <span style={{ fontWeight: 600 }}>{item.price * item.quantity} ₽</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
 
               <div
                 className="admin-order-card__status-row"
@@ -438,6 +475,20 @@ const filterSelectStyle: React.CSSProperties = {
   border: '1px solid #e2e8f0',
   minWidth: 180,
   fontSize: 14,
+}
+
+const itemsToggleStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  width: '100%',
+  padding: '8px 10px',
+  borderRadius: 8,
+  border: '1px solid #f1f5f9',
+  background: '#f8fafc',
+  cursor: 'pointer',
+  fontSize: 14,
+  color: '#1e293b',
 }
 
 const refreshBtnStyle: React.CSSProperties = {

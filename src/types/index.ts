@@ -84,6 +84,8 @@ export interface Order {
   comment?: string | null
   createdAt: string
   user: (Pick<User, 'id' | 'email' | 'name' | 'phone'> & { address?: string }) | null
+  courierId?: string | null
+  courier?: { id: string; name: string; phone: string } | null
   items: OrderItem[]
   restaurants?: OrderRestaurant[]
 }
