@@ -10,6 +10,8 @@ interface Settings {
   taxiOpenTime?: string | null
   taxiCloseTime?: string | null
   taxiIsOpen?: boolean
+  minIosVersion?: string
+  minAndroidVersion?: string
 }
 
 export const SettingsPage = () => {
@@ -19,6 +21,8 @@ export const SettingsPage = () => {
     taxiFee: 200,
     courierPickupFee: 300,
     courierTruckFee: 500,
+    minIosVersion: '1.0.0',
+    minAndroidVersion: '1.0.0',
   })
   const [isLoading, setIsLoading] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -28,7 +32,12 @@ export const SettingsPage = () => {
   useEffect(() => {
     setIsLoading(true)
     api.get('/settings')
-      .then(res => setSettings(res.data))
+      .then(res => setSettings(prev => ({
+        ...prev,
+        ...res.data,
+        minIosVersion: res.data.minIosVersion ?? prev.minIosVersion ?? '1.0.0',
+        minAndroidVersion: res.data.minAndroidVersion ?? prev.minAndroidVersion ?? '1.0.0',
+      })))
       .catch(() => setError('Не удалось загрузить настройки'))
       .finally(() => setIsLoading(false))
   }, [])
@@ -38,6 +47,14 @@ export const SettingsPage = () => {
     const close = settings.taxiCloseTime?.trim() || ''
     if ((open && !close) || (!open && close)) {
       setError('Укажите оба времени (с и до) или очистите оба поля для круглосуточного режима')
+      return
+    }
+
+    const versionRe = /^\d+\.\d+(\.\d+)?$/
+    const minIos = (settings.minIosVersion || '').trim()
+    const minAndroid = (settings.minAndroidVersion || '').trim()
+    if (!versionRe.test(minIos) || !versionRe.test(minAndroid)) {
+      setError('Минимальная версия должна быть в виде 1.0.1')
       return
     }
 
@@ -53,6 +70,8 @@ export const SettingsPage = () => {
         courierTruckFee: settings.courierTruckFee,
         taxiOpenTime: open || null,
         taxiCloseTime: close || null,
+        minIosVersion: minIos,
+        minAndroidVersion: minAndroid,
       })
       setSettings(data)
       setSuccess(true)
@@ -216,6 +235,37 @@ export const SettingsPage = () => {
         <div style={{ marginTop: 8, padding: 12, background: '#f8fafc', borderRadius: 8, fontSize: 13, color: '#64748b' }}>
           Легковая стоит как такси — меняется полем «Стоимость поездки на такси». К цене по селу клиенту прибавляется
           сервисный сбор. За село цена договорная с курьером, но сбор курьер всё равно должен.
+        </div>
+
+        <h2 style={{ fontSize: 16, fontWeight: 600, margin: '28px 0 20px' }}>Обязательное обновление приложения</h2>
+
+        <label style={labelStyle}>
+          Минимальная версия iOS
+          <input
+            type="text"
+            inputMode="decimal"
+            placeholder="1.0.1"
+            value={settings.minIosVersion ?? ''}
+            onChange={e => setSettings(prev => ({ ...prev, minIosVersion: e.target.value }))}
+            style={inputStyle}
+          />
+        </label>
+
+        <label style={labelStyle}>
+          Минимальная версия Android
+          <input
+            type="text"
+            inputMode="decimal"
+            placeholder="1.0.1"
+            value={settings.minAndroidVersion ?? ''}
+            onChange={e => setSettings(prev => ({ ...prev, minAndroidVersion: e.target.value }))}
+            style={inputStyle}
+          />
+        </label>
+
+        <div style={{ marginTop: 8, padding: 12, background: '#f8fafc', borderRadius: 8, fontSize: 13, color: '#64748b' }}>
+          Клиенты с версией ниже указанной увидят экран «Обновите приложение». Поднимайте минимум только после того,
+          как новая сборка уже доступна в App Store и Google Play. iOS и Android можно вести отдельно.
         </div>
 
         {error && <p style={{ color: '#ef4444', marginTop: 12, fontSize: 14 }}>{error}</p>}
